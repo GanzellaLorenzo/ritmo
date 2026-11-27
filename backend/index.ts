@@ -3,7 +3,7 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./src/auth";
 import { goalsRouter } from "./src/goals/goals.routes";
 
-const app = express();
+export const app = express();
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
@@ -17,6 +17,8 @@ app.use((error: unknown, _req: express.Request, res: express.Response, _next: ex
   return res.status(500).json({ message: "Erro interno do servidor" });
 });
 
-app.listen(3001, () => {
-  console.log("Servidor rodando em http://localhost:3001");
-});
+if (import.meta.main) {
+  app.listen(3001, () => {
+    console.log("Servidor rodando em http://localhost:3001");
+  });
+}
