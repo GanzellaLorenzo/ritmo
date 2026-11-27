@@ -15,6 +15,13 @@
       "when": 1795789988758,
       "tag": "0001_premium_rictor",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795808765416,
+      "tag": "0002_clear_rhodey",
+      "breakpoints": true
     }
   ]
 }

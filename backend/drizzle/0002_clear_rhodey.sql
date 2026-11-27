@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "goals_user_name_unique" ON "goals" USING btree ("user_id",lower(trim("name")));

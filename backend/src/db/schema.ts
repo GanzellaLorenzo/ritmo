@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index, check, integer, uuid, date, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, index, check, integer, uuid, date, unique, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -107,6 +107,7 @@ export const goals = pgTable(
   },
   (table) => [
     check("goals_weekly_target_check", sql`${table.weeklyTarget} BETWEEN 1 AND 7`),
+    uniqueIndex("goals_user_name_unique").on(table.userId, sql`lower(trim(${table.name}))`),
   ],
 );
 
