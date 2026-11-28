@@ -5,11 +5,23 @@ import * as schema from "./db/schema";
 import { sendPasswordResetEmail } from "./email";
 import { and, eq, like, ne } from "drizzle-orm";
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+if (!!googleClientId !== !!googleClientSecret) {
+  throw new Error("Configure GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET juntos");
+}
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
   }),
+  ...(googleClientId && googleClientSecret ? {
+    socialProviders: {
+      google: { clientId: googleClientId, clientSecret: googleClientSecret },
+    },
+  } : {}),
   emailAndPassword: {
     enabled: true,
     resetPasswordTokenExpiresIn: 3600,
