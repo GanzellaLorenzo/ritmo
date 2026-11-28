@@ -3,6 +3,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db } from "./db";
 import * as schema from "./db/schema";
 import { sendPasswordResetEmail } from "./email";
+import { trustedOrigins } from "./origins";
 import { and, eq, like, ne } from "drizzle-orm";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
@@ -13,6 +14,7 @@ if (!!googleClientId !== !!googleClientSecret) {
 }
 
 export const auth = betterAuth({
+  trustedOrigins,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,

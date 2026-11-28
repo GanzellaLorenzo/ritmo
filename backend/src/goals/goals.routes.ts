@@ -2,6 +2,7 @@ import { Router } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import { z } from "zod";
 import { auth } from "../auth";
+import { trustedOrigins } from "../origins";
 import { goalSchema } from "./goals.validation";
 import * as goalsService from "./goals.service";
 
@@ -9,8 +10,7 @@ export const goalsRouter = Router();
 
 goalsRouter.use((req, res, next) => {
   if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
-    const allowed = (process.env.TRUSTED_ORIGINS ?? "http://localhost:5173,http://localhost:3001").split(",").map(origin => origin.trim());
-    if (!req.headers.origin || !allowed.includes(req.headers.origin)) return res.status(403).json({ message: "Origem não permitida" });
+    if (!req.headers.origin || !trustedOrigins.includes(req.headers.origin)) return res.status(403).json({ message: "Origem não permitida" });
   }
   next();
 });
