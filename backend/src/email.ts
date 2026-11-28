@@ -3,7 +3,8 @@ import nodemailer from "nodemailer";
 export async function sendPasswordResetEmail(to: string, url: string) {
   const user = process.env.SMTP_USER;
   const password = process.env.SMTP_PASSWORD;
-  if (!!user !== !!password) throw new Error("Configure SMTP_USER e SMTP_PASSWORD juntos");
+  if (!!user !== !!password)
+    throw new Error("Configure SMTP_USER e SMTP_PASSWORD juntos");
 
   const transport = nodemailer.createTransport({
     host: process.env.SMTP_HOST ?? "127.0.0.1",
