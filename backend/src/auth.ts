@@ -2,6 +2,8 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db } from "./db";
 import * as schema from "./db/schema";
+import { sendPasswordResetEmail } from "./email";
+import { and, eq, like, ne } from "drizzle-orm";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -10,5 +12,24 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    resetPasswordTokenExpiresIn: 3600,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url, token }) => {
+      const shouldSend = await db.transaction(async (tx) => {
+        await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, user.id)).for("update");
+        const identifier = `reset-password:${token}`;
+        const throttleId = `reset-throttle:${user.id}`;
+        const [throttle] = await tx.select().from(schema.verification).where(eq(schema.verification.identifier, throttleId));
+        if (throttle && throttle.expiresAt > new Date()) {
+          await tx.delete(schema.verification).where(eq(schema.verification.identifier, identifier));
+          return false;
+        }
+        await tx.delete(schema.verification).where(and(eq(schema.verification.value, user.id), like(schema.verification.identifier, "reset-password:%"), ne(schema.verification.identifier, identifier)));
+        await tx.delete(schema.verification).where(eq(schema.verification.identifier, throttleId));
+        await tx.insert(schema.verification).values({ id: crypto.randomUUID(), identifier: throttleId, value: user.id, expiresAt: new Date(Date.now() + 60_000) });
+        return true;
+      });
+      if (shouldSend) await sendPasswordResetEmail(user.email, url);
+    },
   },
 });
