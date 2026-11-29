@@ -114,6 +114,7 @@ export function useWeek() {
     try {
       await goalsApi.remove(deleting.id);
       setDeleting(null);
+      if (week?.goals.length === 1) setManager(false);
       setToast({ message: "Meta excluída." });
       await load();
     } catch {
