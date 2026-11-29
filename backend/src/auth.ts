@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { openAPI } from "better-auth/plugins";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db } from "./db";
 import * as schema from "./db/schema";
@@ -15,6 +16,7 @@ if (!!googleClientId !== !!googleClientSecret) {
 
 export const auth = betterAuth({
   trustedOrigins,
+  plugins: [openAPI({ disableDefaultReference: true })],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
@@ -64,14 +66,12 @@ export const auth = betterAuth({
         await tx
           .delete(schema.verification)
           .where(eq(schema.verification.identifier, throttleId));
-        await tx
-          .insert(schema.verification)
-          .values({
-            id: crypto.randomUUID(),
-            identifier: throttleId,
-            value: user.id,
-            expiresAt: new Date(Date.now() + 60_000),
-          });
+        await tx.insert(schema.verification).values({
+          id: crypto.randomUUID(),
+          identifier: throttleId,
+          value: user.id,
+          expiresAt: new Date(Date.now() + 60_000),
+        });
         return true;
       });
       if (shouldSend) await sendPasswordResetEmail(user.email, url);
