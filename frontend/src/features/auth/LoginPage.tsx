@@ -42,7 +42,7 @@ export function LoginPage() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/semana",
+        callbackURL: `${window.location.origin}/semana`,
       });
       if (result.error)
         setError("Não foi possível entrar com o Google. Tente novamente.");
