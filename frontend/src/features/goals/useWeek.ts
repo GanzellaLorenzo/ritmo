@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { authClient } from "../../lib/auth-client";
 import { ApiError, goalsApi } from "./goals.service";
 import type { Goal, Week } from "./goals.types";
+import { dateKey } from "./week-date";
 
 export function useWeek() {
   const [week, setWeek] = useState<Week | null>(null);
@@ -33,6 +34,7 @@ export function useWeek() {
   }, []);
   useEffect(() => {
     let active = true;
+    let currentDay = dateKey();
     goalsApi
       .week()
       .then((result) => {
@@ -49,16 +51,33 @@ export function useWeek() {
       .finally(() => {
         if (active) setLoading(false);
       });
-    const up = () => setOnline(true);
+    const checkDay = () => {
+      const nextDay = dateKey();
+      if (navigator.onLine && nextDay !== currentDay) {
+        currentDay = nextDay;
+        void load();
+      }
+    };
+    const up = () => {
+      setOnline(true);
+      currentDay = dateKey();
+      void load();
+    };
     const down = () => setOnline(false);
     window.addEventListener("online", up);
     window.addEventListener("offline", down);
+    window.addEventListener("focus", checkDay);
+    document.addEventListener("visibilitychange", checkDay);
+    const dayTimer = window.setInterval(checkDay, 60_000);
     return () => {
       active = false;
       window.removeEventListener("online", up);
       window.removeEventListener("offline", down);
+      window.removeEventListener("focus", checkDay);
+      document.removeEventListener("visibilitychange", checkDay);
+      window.clearInterval(dayTimer);
     };
-  }, []);
+  }, [load]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 6000);
