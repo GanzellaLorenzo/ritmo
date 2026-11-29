@@ -1,12 +1,11 @@
 import { useState, type SubmitEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { authClient } from "../../lib/auth-client";
 import logo from "../../assets/design/logo.svg";
 import google from "../../assets/design/google.svg";
 import eye from "../../assets/design/eye.svg";
 
 export function RegisterPage() {
-  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,7 +33,7 @@ export function RegisterPage() {
             ? "Este e-mail já está cadastrado."
             : "Não foi possível criar a conta. Tente novamente.",
         );
-      } else navigate("/semana");
+      } else window.location.assign("/semana");
     } catch {
       setError("Não foi possível conectar. Tente novamente.");
     } finally {

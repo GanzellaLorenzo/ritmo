@@ -1,12 +1,11 @@
 import { useState, type SubmitEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import { authClient } from "../../lib/auth-client";
 import googleIcon from "../../assets/design/google.svg";
 import eyeIcon from "../../assets/design/eye.svg";
 import logo from "../../assets/design/logo.svg";
 
 export function LoginPage() {
-  const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,7 +25,7 @@ export function LoginPage() {
             ? "E-mail ou senha incorretos. Confira os dados e tente novamente."
             : "Não foi possível entrar agora. Tente novamente.",
         );
-      else navigate("/semana");
+      else window.location.assign("/semana");
     } catch {
       setError(
         "Não foi possível conectar. Verifique sua conexão e tente novamente.",
