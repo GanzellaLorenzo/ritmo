@@ -1,263 +1,51 @@
-import { useCallback, useEffect, useState } from "react";
 import { useOutletContext } from "react-router";
-import { authClient } from "../../lib/auth-client";
 import logo from "../../assets/design/logo.svg";
-import orbit from "../../assets/goals/orbit.png";
-import ring from "../../assets/goals/ring.svg";
-import dot from "../../assets/goals/dot.svg";
-import activeDot from "../../assets/goals/dot-active.svg";
-import checkCircle from "../../assets/goals/check-circle.svg";
-import plus from "../../assets/goals/plus.svg";
 import plusDark from "../../assets/goals/plus-dark.svg";
-import checkToday from "../../assets/goals/check-today.svg";
-import checkDone from "../../assets/goals/check-done.svg";
 import editIcon from "../../assets/goals/edit.svg";
 import deleteIcon from "../../assets/goals/delete.svg";
 import backIcon from "../../assets/goals/arrow.svg";
 import weekDoneIcon from "../../assets/goals/week-done.svg";
 import infoIcon from "../../assets/goals/info.svg";
-import { ApiError, goalsApi, type Goal, type Week } from "./goals.api";
+import { useWeek } from "./useWeek";
+import { EmptyWeek } from "./components/EmptyWeek";
+import { weekLabel, nextSunday, zone } from "./week-date";
+import { GoalList } from "./components/GoalList";
+import { WeekHistory } from "./components/WeekHistory";
 import { GoalForm } from "./components/GoalForm";
 
-const zone = "America/Sao_Paulo";
-function dateKey(date = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: zone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-}
-function dateFromKey(key: string) {
-  return new Date(`${key}T12:00:00Z`);
-}
-function weekLabel() {
-  const date = dateFromKey(dateKey());
-  const start = new Date(date);
-  start.setUTCDate(date.getUTCDate() - date.getUTCDay());
-  const end = new Date(start);
-  end.setUTCDate(start.getUTCDate() + 6);
-  const day = (value: Date) => value.getUTCDate();
-  const month = (value: Date) =>
-    new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" }).format(
-      value,
-    );
-  return start.getUTCMonth() === end.getUTCMonth()
-    ? `${day(start)} a ${day(end)} de ${month(end)}`
-    : `${day(start)} de ${month(start)} a ${day(end)} de ${month(end)}`;
-}
-function nextSunday() {
-  const date = dateFromKey(dateKey());
-  date.setUTCDate(date.getUTCDate() + 7 - date.getUTCDay());
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(date);
-}
-function dayLabel(key: string) {
-  const today = dateFromKey(dateKey());
-  const date = dateFromKey(key);
-  const diff = Math.round((today.getTime() - date.getTime()) / 86400000);
-  const label =
-    diff === 0
-      ? "Hoje"
-      : diff === 1
-        ? "Ontem"
-        : new Intl.DateTimeFormat("pt-BR", {
-            weekday: "long",
-            timeZone: "UTC",
-          }).format(date);
-  const formatted = new Intl.DateTimeFormat("pt-BR", {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(date);
-  return { label: label.charAt(0).toUpperCase() + label.slice(1), formatted };
-}
 const primary =
   "flex h-11 items-center justify-center gap-2 rounded-xl bg-[#a3e635] px-4 text-sm font-medium text-[#09090b] disabled:opacity-50";
 
-function EmptyIllustration() {
-  return (
-    <div className="relative h-[200px] w-[200px]" aria-hidden="true">
-      <img
-        src={orbit}
-        alt=""
-        className="absolute top-4 left-4"
-        width="168"
-        height="168"
-      />
-      <img src={ring} alt="" className="absolute top-[52px] left-[52px]" />
-      <img src={activeDot} alt="" className="absolute top-2 left-[92px]" />
-      {[
-        [159.67, 41.63],
-        [175.89, 112.69],
-        [130.45, 169.68],
-        [57.55, 169.68],
-        [12.11, 112.69],
-        [28.33, 41.63],
-      ].map(([x, y]) => (
-        <img
-          key={`${x}-${y}`}
-          src={dot}
-          alt=""
-          className="absolute"
-          style={{ left: x, top: y }}
-        />
-      ))}
-      <img
-        src={logo}
-        alt=""
-        width="28"
-        height="28"
-        className="absolute top-[86px] left-[86px]"
-      />
-    </div>
-  );
-}
 export function WeekPage() {
   const { name } = useOutletContext<{ name: string }>();
-  const [week, setWeek] = useState<Week | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [online, setOnline] = useState(navigator.onLine);
-  const [lastSaved, setLastSaved] = useState<Date | null>(null);
-  const [working, setWorking] = useState(false);
-  const [manager, setManager] = useState(false);
-  const [form, setForm] = useState<"create" | Goal | null>(null);
-  const [deleting, setDeleting] = useState<Goal | null>(null);
-  const [menu, setMenu] = useState(false);
-  const [toast, setToast] = useState<{
-    message: string;
-    goalId?: string;
-    completionId?: string;
-  } | null>(null);
-  const load = useCallback(async () => {
-    try {
-      const result = await goalsApi.week();
-      setWeek(result);
-      setLastSaved(new Date());
-      setError("");
-    } catch {
-      setError("Não deu pra carregar sua semana. Tente novamente.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    let active = true;
-    goalsApi
-      .week()
-      .then((result) => {
-        if (active) {
-          setWeek(result);
-          setLastSaved(new Date());
-          setError("");
-        }
-      })
-      .catch(() => {
-        if (active)
-          setError("Não deu pra carregar sua semana. Tente novamente.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener("online", up);
-    window.addEventListener("offline", down);
-    return () => {
-      active = false;
-      window.removeEventListener("online", up);
-      window.removeEventListener("offline", down);
-    };
-  }, []);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 6000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-  async function save(name: string, target: number) {
-    if (typeof form === "object" && form)
-      await goalsApi.update(form.id, name, target);
-    else await goalsApi.create(name, target);
-    setForm(null);
-    setToast({
-      message: form === "create" ? "Meta cadastrada." : "Meta atualizada.",
-    });
-    await load();
-  }
-  async function mark(goal: Goal) {
-    setWorking(true);
-    try {
-      const completion = await goalsApi.complete(goal.id);
-      setToast({
-        message: "Meta marcada.",
-        goalId: goal.id,
-        completionId: completion.id,
-      });
-      await load();
-    } catch (cause) {
-      await load();
-      if (cause instanceof ApiError && cause.status === 409) {
-        setToast({
-          message:
-            "Esta meta já foi marcada ou concluída. Sua semana foi atualizada.",
-        });
-      } else setError("Não foi possível marcar a meta. Tente novamente.");
-    } finally {
-      setWorking(false);
-    }
-  }
-  async function undo(goalId: string, completionId: string) {
-    setWorking(true);
-    try {
-      await goalsApi.undo(goalId, completionId);
-      setToast(null);
-      await load();
-    } catch {
-      setError("Não foi possível desfazer. Tente novamente.");
-    } finally {
-      setWorking(false);
-    }
-  }
-  async function remove() {
-    if (!deleting) return;
-    setWorking(true);
-    try {
-      await goalsApi.remove(deleting.id);
-      setDeleting(null);
-      setToast({ message: "Meta excluída." });
-      await load();
-    } catch {
-      setError("Não foi possível excluir a meta. Tente novamente.");
-      setDeleting(null);
-    } finally {
-      setWorking(false);
-    }
-  }
-  async function signOut() {
-    setWorking(true);
-    try {
-      const result = await authClient.signOut();
-      if (result.error) throw result.error;
-      window.location.assign("/");
-    } catch {
-      setError("Não foi possível sair. Tente novamente.");
-      setWorking(false);
-    }
-  }
-  const completions = week?.completions ?? [];
-  const goals = week?.goals ?? [];
-  const count = (id: string) =>
-    completions.filter((item) => item.goalId === id).length;
-  const history = [...completions]
-    .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
-    .reduce<Record<string, typeof completions>>((acc, item) => {
-      (acc[item.completionDate] ??= []).push(item);
-      return acc;
-    }, {});
+  const {
+    week,
+    loading,
+    setLoading,
+    error,
+    online,
+    lastSaved,
+    working,
+    manager,
+    setManager,
+    form,
+    setForm,
+    deleting,
+    setDeleting,
+    menu,
+    setMenu,
+    toast,
+    load,
+    save,
+    mark,
+    undo,
+    remove,
+    signOut,
+    completions,
+    goals,
+    count,
+    history,
+  } = useWeek();
   const initials = name
     .trim()
     .split(/\s+/)
@@ -320,7 +108,13 @@ export function WeekPage() {
           className="mt-6 flex gap-3 rounded-xl bg-[#18181b] px-4 py-3 text-sm leading-5 text-[#f4f4f5]"
           role="status"
         >
-          <img src={infoIcon} width="20" height="20" className="shrink-0 self-start" alt="" />
+          <img
+            src={infoIcon}
+            width="20"
+            height="20"
+            className="shrink-0 self-start"
+            alt=""
+          />
           <span>
             Você está sem conexão.
             {lastSaved
@@ -377,26 +171,7 @@ export function WeekPage() {
           </div>
         </div>
       ) : week && !goals.length ? (
-        <section className="mx-auto flex max-w-[480px] flex-col items-center gap-6 pt-24 text-center">
-          <EmptyIllustration />
-          <div>
-            <h2 className="text-xl leading-7 font-semibold">
-              Sua semana começa aqui
-            </h2>
-            <p className="mt-2 leading-6 text-[#a1a1aa]">
-              Cadastre uma atividade que te faz bem e quantas vezes por semana
-              você quer fazer.
-            </p>
-          </div>
-          <button
-            className={primary}
-            onClick={() => setForm("create")}
-            disabled={!online}
-          >
-            <img src={plusDark} alt="" width="16" height="16" />
-            Cadastrar primeira meta
-          </button>
-        </section>
+        <EmptyWeek online={online} onCreate={() => setForm("create")} />
       ) : week && manager ? (
         <section className="mt-8 grid gap-16 md:grid-cols-[400px_1fr] max-[600px]:mt-0 max-[600px]:gap-8">
           <div>
@@ -473,7 +248,13 @@ export function WeekPage() {
               {goals.length > 0 &&
                 goals.every((goal) => count(goal.id) >= goal.weeklyTarget) && (
                   <div className="mt-6 flex gap-3 rounded-xl bg-[#a3e635]/12 p-4">
-                    <img src={weekDoneIcon} width="20" height="20" className="shrink-0 self-start" alt="" />
+                    <img
+                      src={weekDoneIcon}
+                      width="20"
+                      height="20"
+                      className="shrink-0 self-start"
+                      alt=""
+                    />
                     <div>
                       <p className="font-medium">Semana fechada</p>
                       <p className="mt-1 text-sm leading-5 text-[#a1a1aa]">
@@ -484,45 +265,14 @@ export function WeekPage() {
                   </div>
                 )}
               <hr className="my-6 border-[#18181b]" />
-              <div className="flex flex-wrap gap-2">
-                {goals.map((goal) => {
-                  const n = count(goal.id);
-                  const done = n >= goal.weeklyTarget;
-                  const today = completions.some(
-                    (item) =>
-                      item.goalId === goal.id &&
-                      item.completionDate === dateKey(),
-                  );
-                  return (
-                    <button
-                      key={goal.id}
-                      title={goal.name}
-                      disabled={working || !online || done || today}
-                      onClick={() => mark(goal)}
-                      className={`flex h-9 max-w-full items-center gap-2 rounded-full border px-3 text-sm ${done ? "border-transparent bg-[#18181b] text-[#a1a1aa]" : today ? "border-[#27272a] text-[#a1a1aa]" : "border-dashed border-[#27272a] bg-[#0f0f12]"}`}
-                    >
-                      <img
-                        src={done ? checkDone : today ? checkToday : plus}
-                        alt=""
-                        width="16"
-                        height="16"
-                      />
-                      <span className="max-w-[200px] truncate">
-                        {goal.name}
-                      </span>
-                      <span
-                        className={
-                          done
-                            ? "text-xs text-[#bef264]"
-                            : "text-xs text-[#a1a1aa]"
-                        }
-                      >
-                        {n}/{goal.weeklyTarget}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <GoalList
+                goals={goals}
+                completions={completions}
+                working={working}
+                online={online}
+                count={count}
+                mark={mark}
+              />
               <button
                 className="mt-6 text-sm text-[#a1a1aa] underline"
                 onClick={() => setManager(true)}
@@ -530,70 +280,14 @@ export function WeekPage() {
                 Gerenciar metas
               </button>
             </section>
-            <section className="md:border-l md:border-[#18181b] md:pl-16">
-              <h2 className="mb-6 text-xl font-semibold">Sua semana</h2>
-              {!completions.length ? (
-                <p className="text-[#a1a1aa]">
-                  Você ainda não completou nenhuma meta nesta semana. Quando
-                  fizer uma, toque nela aqui em cima.
-                </p>
-              ) : (
-                Object.entries(history).map(([key, items]) => {
-                  const day = dayLabel(key);
-                  return (
-                    <div className="mb-8" key={key}>
-                      <h3 className="mb-4 text-lg font-medium">
-                        {day.label}{" "}
-                        <span className="ml-1 text-xs font-normal text-[#a1a1aa]">
-                          ({day.formatted})
-                        </span>
-                      </h3>
-                      <ul className="flex flex-col gap-3">
-                        {items.map((item) => {
-                          const goal = goals.find((g) => g.id === item.goalId);
-                          return (
-                            <li
-                              key={item.id}
-                              className="flex items-center gap-2 text-sm"
-                            >
-                              <img
-                                src={checkCircle}
-                                alt=""
-                                width="16"
-                                height="16"
-                              />
-                              <span className="hidden text-[#a1a1aa] md:inline">
-                                Você completou
-                              </span>
-                              <span
-                                className="min-w-0 flex-1 truncate font-medium"
-                                title={goal?.name}
-                              >
-                                {goal?.name}
-                              </span>
-                              <span className="text-[#a1a1aa]">
-                                {new Intl.DateTimeFormat("pt-BR", {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                  timeZone: zone,
-                                }).format(new Date(item.completedAt))}
-                              </span>
-                              <button
-                                disabled={!online || working}
-                                className="text-xs text-[#a1a1aa] underline disabled:opacity-50"
-                                onClick={() => undo(item.goalId, item.id)}
-                              >
-                                Desfazer
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  );
-                })
-              )}
-            </section>
+            <WeekHistory
+              goals={goals}
+              completions={completions}
+              history={history}
+              online={online}
+              working={working}
+              undo={undo}
+            />
           </div>
         )
       )}

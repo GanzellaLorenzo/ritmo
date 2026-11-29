@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
-import { ApiError, type Goal } from "../goals.api";
+import { ApiError } from "../goals.service";
+import type { Goal } from "../goals.types";
 import minusIcon from "../../../assets/goals/minus.svg";
 import plusIcon from "../../../assets/goals/plus-step.svg";
 
@@ -79,7 +80,10 @@ export function GoalForm({ goal, completed, onClose, onSave }: Props) {
             ×
           </button>
         </div>
-        <form onSubmit={submit} className="mt-8 flex flex-1 flex-col gap-6 max-[600px]:mt-6">
+        <form
+          onSubmit={submit}
+          className="mt-8 flex flex-1 flex-col gap-6 max-[600px]:mt-6"
+        >
           <label className="flex flex-col gap-2 text-sm font-medium">
             Qual a atividade?
             <input
