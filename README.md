@@ -121,6 +121,14 @@ http://localhost:3001/api/auth/callback/google
 
 Para envio real de e-mails de recuperação de senha, configure um serviço SMTP. O Mailpit é usado para capturar mensagens no ambiente local.
 
+### Deploy na Railway
+
+O Ritmo está hospedado na Railway, com a aplicação e o PostgreSQL em serviços separados. Um Dockerfile na raiz gera o build do React e prepara o backend com Bun. Em produção, o Express entrega o frontend e a API pela mesma URL.
+
+O backend se conecta ao PostgreSQL pela rede privada da Railway. As migrations do Drizzle são executadas no pré-deploy, e as configurações de banco, autenticação e Google OAuth ficam nas variáveis de ambiente do serviço.
+
+O Mailpit é usado apenas no ambiente local; o envio de e-mails no ambiente publicado depende da configuração de um provedor SMTP.
+
 ## Testes e verificações
 
 ### Frontend

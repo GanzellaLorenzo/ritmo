@@ -4,6 +4,7 @@ import { goalsOpenApi } from "./src/docs/openapi";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./src/auth";
 import { goalsRouter } from "./src/goals/goals.routes";
+import { fileURLToPath } from "node:url";
 
 export const app = express();
 
@@ -21,6 +22,19 @@ app.use(
 app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 app.use("/api/goals", goalsRouter);
+
+if (process.env.NODE_ENV === "production") {
+  const frontendDir = fileURLToPath(
+    new URL("../frontend/dist/", import.meta.url),
+  );
+  app.use(express.static(frontendDir));
+  app.get(
+    ["/", "/cadastro", "/esqueci-senha", "/nova-senha", "/semana"],
+    (_req, res) => {
+      res.sendFile("index.html", { root: frontendDir });
+    },
+  );
+}
 
 app.use(
   (
