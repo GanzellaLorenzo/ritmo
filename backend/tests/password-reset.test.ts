@@ -16,6 +16,7 @@ let appServer: ReturnType<typeof import("../index").app.listen>;
 let base: string;
 let messages: string[] = [];
 let userId = "";
+const originalResendKey = process.env.RESEND_API_KEY;
 const email = `reset-${crypto.randomUUID()}@example.com`;
 const origin = "http://localhost:3001";
 
@@ -38,6 +39,7 @@ function latestToken() {
 }
 
 beforeAll(async () => {
+  process.env.RESEND_API_KEY = "";
   smtp = new SMTPServer({
     authOptional: true,
     disabledCommands: ["STARTTLS"],
@@ -75,6 +77,8 @@ beforeAll(async () => {
 afterAll(async () => {
   appServer?.close();
   if (smtp) await new Promise<void>((resolve) => smtp.close(resolve));
+  if (originalResendKey === undefined) delete process.env.RESEND_API_KEY;
+  else process.env.RESEND_API_KEY = originalResendKey;
 });
 
 describe("recuperação de senha", () => {

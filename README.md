@@ -119,7 +119,7 @@ O login com Google é opcional. Para habilitá-lo, configure `GOOGLE_CLIENT_ID` 
 http://localhost:3001/api/auth/callback/google
 ```
 
-Para envio real de e-mails de recuperação de senha, configure um serviço SMTP. O Mailpit é usado para capturar mensagens no ambiente local.
+O Mailpit captura os e-mails de recuperação de senha no ambiente local.
 
 ### Deploy na Railway
 
@@ -127,7 +127,7 @@ O Ritmo está hospedado na Railway, com a aplicação e o PostgreSQL em serviço
 
 O backend se conecta ao PostgreSQL pela rede privada da Railway. As migrations do Drizzle são executadas no pré-deploy, e as configurações de banco, autenticação e Google OAuth ficam nas variáveis de ambiente do serviço.
 
-O Mailpit é usado apenas no ambiente local; o envio de e-mails no ambiente publicado depende da configuração de um provedor SMTP.
+O Mailpit captura os e-mails no ambiente local. No ambiente publicado, o envio de recuperação de senha usa a API do Resend, configurada com `RESEND_API_KEY` e `EMAIL_FROM`.
 
 ## Testes e verificações
 

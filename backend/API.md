@@ -28,7 +28,7 @@ bunx drizzle-kit migrate
 bun --watch index.ts
 ```
 
-O Mailpit fica em `http://localhost:8025`. Ele captura e-mails localmente; para enviar mensagens reais, configure um serviço SMTP no ambiente de destino. Para login com Google, configure as credenciais OAuth e o callback `http://localhost:3001/api/auth/callback/google` no Google Cloud.
+O Mailpit fica em `http://localhost:8025` e captura e-mails localmente. No ambiente publicado, o envio usa a API do Resend, com `RESEND_API_KEY` e `EMAIL_FROM` configurados no serviço. Para login com Google, configure as credenciais OAuth e o callback `http://localhost:3001/api/auth/callback/google` no Google Cloud.
 
 ## Autenticação
 
