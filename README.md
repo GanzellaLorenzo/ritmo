@@ -65,4 +65,4 @@ bunx playwright install chromium
 bun run test:e2e
 ```
 
-Use somente um banco de testes: a suíte cria usuários e dados fictícios. Na CI, o PostgreSQL é temporário, as migrations são aplicadas antes dos testes e os rastros de execução ficam disponíveis como artefato em caso de falha.
+Use somente um banco de testes: a suíte cria usuários e dados fictícios. O Mailpit do Compose deve estar ativo para testar a recuperação de senha. Na CI, PostgreSQL e Mailpit são temporários, as migrations são aplicadas antes dos testes e os rastros de execução ficam disponíveis como artefato em caso de falha.

@@ -29,6 +29,11 @@ export default defineConfig({
         TRUSTED_ORIGINS: "http://localhost:5174,http://localhost:3101",
         GOOGLE_CLIENT_ID: "",
         GOOGLE_CLIENT_SECRET: "",
+        SMTP_HOST: "127.0.0.1",
+        SMTP_PORT: "1025",
+        SMTP_SECURE: "false",
+        SMTP_USER: "",
+        SMTP_PASSWORD: "",
       },
     },
     {
