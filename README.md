@@ -1,19 +1,75 @@
 # Ritmo
 
-Aplicação de metas semanais com React, Bun, Express, PostgreSQL e Drizzle.
+Uma aplicação para criar metas e acompanhar o progresso ao longo da semana.
 
-## Executar localmente
+No Ritmo, você define atividades e a frequência com que deseja realizá-las. Conforme registra suas realizações, acompanha o progresso da semana em uma interface responsiva.
 
-Requisitos: Bun, Docker com Compose e um ambiente de contêineres em execução (por exemplo, Colima no macOS).
+![Tela semanal do Ritmo com uma meta concluída uma vez](docs/metas.png)
 
-Na raiz do projeto, inicie o PostgreSQL e o Mailpit:
+## Funcionalidades
+
+- Criar uma conta e entrar com e-mail e senha.
+- Entrar com uma conta Google, quando configurada.
+- Recuperar a senha por e-mail.
+- Criar, editar e excluir metas semanais.
+- Registrar e desfazer realizações.
+- Acompanhar o progresso e as realizações da semana.
+- Atualizar as metas ao recuperar a conexão ou quando o dia muda.
+
+As semanas são consideradas de **domingo a sábado**, no fuso horário de São Paulo.
+
+## Tecnologias
+
+**Frontend**
+
+- React e TypeScript
+- Vite e Tailwind CSS
+- React Router
+- Playwright para testes de ponta a ponta
+
+**Backend**
+
+- Bun e TypeScript
+- Express
+- PostgreSQL
+- Drizzle ORM e Drizzle Kit
+- Better Auth
+- Zod
+
+**Ambiente e qualidade**
+
+- Docker Compose para PostgreSQL e Mailpit
+- GitHub Actions para validações e testes
+- Scalar para documentação interativa da API
+
+## Executando localmente
+
+### Pré-requisitos
+
+- [Bun](https://bun.sh/)
+- Docker com Docker Compose
+- Um ambiente de contêineres em execução, como o Colima no macOS
+
+### 1. Clone o repositório
 
 ```bash
-colima start # caso utilize Colima e ele esteja parado
+git clone https://github.com/GanzellaLorenzo/ritmo.git
+cd ritmo
+```
+
+### 2. Inicie o PostgreSQL e o Mailpit
+
+Na raiz do projeto:
+
+```bash
 docker compose up -d
 ```
 
-Configure e inicie o backend:
+Se você utiliza Colima e ele estiver parado, execute `colima start` antes desse comando.
+
+O PostgreSQL armazena os dados da aplicação. O Mailpit captura os e-mails de recuperação de senha no ambiente local.
+
+### 3. Configure e inicie o backend
 
 ```bash
 cd backend
@@ -21,14 +77,24 @@ bun install
 cp .env.example .env
 ```
 
-Gere uma chave com `openssl rand -base64 32` e coloque-a em `BETTER_AUTH_SECRET` no `.env`. Em seguida:
+Gere uma chave para a autenticação:
+
+```bash
+openssl rand -base64 32
+```
+
+Copie o resultado para `BETTER_AUTH_SECRET` no arquivo `backend/.env`. As demais configurações de exemplo já apontam para o PostgreSQL e o Mailpit do Compose.
+
+Aplique as migrations e inicie o servidor:
 
 ```bash
 bunx drizzle-kit migrate
 bun --watch index.ts
 ```
 
-Em outro terminal, inicie o frontend:
+### 4. Inicie o frontend
+
+Em outro terminal:
 
 ```bash
 cd frontend
@@ -36,33 +102,115 @@ bun install
 bun run dev
 ```
 
-Acesse `http://localhost:5173`. A API roda em `http://localhost:3001`; sua documentação interativa está em `http://localhost:3001/docs`. O Mailpit, que captura e-mails locais de recuperação de senha, está em `http://localhost:8025`.
+### Endereços locais
 
-Para usar o login Google, configure `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `backend/.env` e autorize `http://localhost:3001/api/auth/callback/google` no cliente OAuth do Google. Para envio real de e-mails, configure um serviço SMTP; o Mailpit é apenas local.
+| Serviço | Endereço |
+| --- | --- |
+| Aplicação | [localhost:5173](http://localhost:5173) |
+| API | [localhost:3001](http://localhost:3001) |
+| Documentação interativa da API | [localhost:3001/docs](http://localhost:3001/docs) |
+| E-mails capturados pelo Mailpit | [localhost:8025](http://localhost:8025) |
 
-## Verificações
+### Login com Google
 
-No frontend, execute `bun run lint` e `bun run build`. Para os testes de integração do backend, use um banco separado, configure `DATABASE_URL` e `TEST_DATABASE_URL` com a URL desse banco, aplique as migrations e execute `bun test` no diretório `backend`.
+O login com Google é opcional. Para habilitá-lo, configure `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `backend/.env` e autorize a seguinte URL de callback no cliente OAuth do Google:
 
-As GitHub Actions verificam o frontend e executam os testes do backend com um PostgreSQL temporário. Mais detalhes e exemplos de requisições estão no [guia da API](backend/API.md).
+```text
+http://localhost:3001/api/auth/callback/google
+```
+
+Para envio real de e-mails de recuperação de senha, configure um serviço SMTP. O Mailpit é usado para capturar mensagens no ambiente local.
+
+## Testes e verificações
+
+### Frontend
+
+No diretório `frontend`:
+
+```bash
+bun run lint
+bun run build
+```
+
+### Backend
+
+Os testes de integração usam um banco separado do banco de desenvolvimento.
+
+Com o PostgreSQL do Compose em execução, crie um banco de testes a partir da raiz do projeto:
+
+```bash
+docker compose exec postgres createdb -U ritmo ritmo_test
+```
+
+Depois, no diretório `backend`:
+
+```bash
+export DATABASE_URL='postgresql://ritmo:ritmo_dev@127.0.0.1:5433/ritmo_test'
+export TEST_DATABASE_URL="$DATABASE_URL"
+
+bunx drizzle-kit migrate
+bun test
+```
 
 ### Testes de ponta a ponta
 
-Os testes Playwright usam Chromium, iniciam servidores próprios nas portas `3101` e `5174` e precisam de um banco exclusivo chamado `ritmo_e2e`. Com o PostgreSQL do Compose em execução, crie esse banco uma vez:
+Os testes com Playwright exercitam fluxos no navegador, incluindo cadastro, autenticação, gerenciamento de metas e recuperação de senha.
+
+Eles usam servidores próprios e um banco exclusivo chamado `ritmo_e2e`. Com o PostgreSQL e o Mailpit do Compose em execução, crie o banco a partir da raiz:
 
 ```bash
 docker compose exec postgres createdb -U ritmo ritmo_e2e
 ```
 
-Aplique as migrations no banco de testes e execute a suíte:
+Aplique as migrations e execute os testes:
 
 ```bash
 export E2E_DATABASE_URL='postgresql://ritmo:ritmo_dev@127.0.0.1:5433/ritmo_e2e'
+
 cd backend
 DATABASE_URL="$E2E_DATABASE_URL" bunx drizzle-kit migrate
+
 cd ../frontend
 bunx playwright install chromium
 bun run test:e2e
 ```
 
-Use somente um banco de testes: a suíte cria usuários e dados fictícios. O Mailpit do Compose deve estar ativo para testar a recuperação de senha. Na CI, PostgreSQL e Mailpit são temporários, as migrations são aplicadas antes dos testes e os rastros de execução ficam disponíveis como artefato em caso de falha.
+Os testes iniciam o backend na porta `3101` e o frontend na porta `5174`.
+
+Para acompanhar a execução no navegador:
+
+```bash
+bun run test:e2e -- --headed
+```
+
+## Integração contínua
+
+As GitHub Actions executam as verificações do frontend, os testes de integração do backend e os testes E2E. Na CI, PostgreSQL e Mailpit são iniciados para a execução dos testes.
+
+Em caso de falha nos testes E2E, os rastros de execução ficam disponíveis como artefatos da action.
+
+## API
+
+A API disponibiliza rotas para autenticação, gerenciamento de metas e acompanhamento semanal. As rotas de metas exigem uma sessão autenticada.
+
+Com o backend em execução, acesse a [documentação interativa](http://localhost:3001/docs). Para exemplos de requisições e detalhes das regras de negócio, consulte o [guia da API](backend/API.md).
+
+## Estrutura do projeto
+
+```text
+ritmo/
+├── backend/
+│   ├── drizzle/             # Migrations
+│   ├── src/
+│   │   ├── db/              # Conexão e schema do banco
+│   │   ├── docs/            # Documentação OpenAPI
+│   │   └── goals/           # Rotas, validações, regras e acesso a dados
+│   └── tests/               # Testes de integração
+├── frontend/
+│   ├── e2e/                 # Testes de ponta a ponta
+│   └── src/
+│       ├── app/             # Rotas e proteção de acesso
+│       ├── features/        # Funcionalidades de autenticação e metas
+│       └── lib/             # Configurações compartilhadas
+└── docker-compose.yml       # PostgreSQL e Mailpit para desenvolvimento
+```
