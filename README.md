@@ -45,3 +45,24 @@ Para usar o login Google, configure `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` 
 No frontend, execute `bun run lint` e `bun run build`. Para os testes de integração do backend, use um banco separado, configure `DATABASE_URL` e `TEST_DATABASE_URL` com a URL desse banco, aplique as migrations e execute `bun test` no diretório `backend`.
 
 As GitHub Actions verificam o frontend e executam os testes do backend com um PostgreSQL temporário. Mais detalhes e exemplos de requisições estão no [guia da API](backend/API.md).
+
+### Testes de ponta a ponta
+
+Os testes Playwright usam Chromium, iniciam servidores próprios nas portas `3101` e `5174` e precisam de um banco exclusivo chamado `ritmo_e2e`. Com o PostgreSQL do Compose em execução, crie esse banco uma vez:
+
+```bash
+docker compose exec postgres createdb -U ritmo ritmo_e2e
+```
+
+Aplique as migrations no banco de testes e execute a suíte:
+
+```bash
+export E2E_DATABASE_URL='postgresql://ritmo:ritmo_dev@127.0.0.1:5433/ritmo_e2e'
+cd backend
+DATABASE_URL="$E2E_DATABASE_URL" bunx drizzle-kit migrate
+cd ../frontend
+bunx playwright install chromium
+bun run test:e2e
+```
+
+Use somente um banco de testes: a suíte cria usuários e dados fictícios. Na CI, o PostgreSQL é temporário, as migrations são aplicadas antes dos testes e os rastros de execução ficam disponíveis como artefato em caso de falha.

@@ -46,7 +46,8 @@ app.use(
 );
 
 if (import.meta.main) {
-  app.listen(3001, () => {
-    console.log("Servidor rodando em http://localhost:3001");
+  const port = Number(process.env.PORT ?? 3001);
+  app.listen(port, () => {
+    console.log(`Servidor rodando em http://localhost:${port}`);
   });
 }
