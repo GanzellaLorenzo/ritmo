@@ -16,6 +16,16 @@ if (!!googleClientId !== !!googleClientSecret) {
 
 export const auth = betterAuth({
   trustedOrigins,
+  // O proxy HTTP público da Railway substitui X-Real-IP pelo IP do cliente.
+  ...(process.env.RAILWAY_ENVIRONMENT_ID
+    ? { advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } } }
+    : {}),
+  rateLimit: {
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 5 },
+    },
+  },
   plugins: [openAPI({ disableDefaultReference: true })],
   database: drizzleAdapter(db, {
     provider: "pg",

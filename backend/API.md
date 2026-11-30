@@ -45,6 +45,8 @@ O Better Auth disponibiliza as rotas abaixo. O login retorna um cookie de sessã
 
 A senha deve ter pelo menos 8 caracteres. O link de recuperação vale uma hora; um novo link enviado após o intervalo de 60 segundos invalida o anterior. A resposta da solicitação é genérica para não revelar se o e-mail existe.
 
+Em produção, login por e-mail e solicitação de recuperação têm limite de 5 requisições por IP a cada 60 segundos. Na Railway, o Better Auth usa o cabeçalho `X-Real-IP` definido pelo proxy HTTP público. Os contadores ficam em memória e são reiniciados quando o processo reinicia; acessos privados diretos não passam pela proteção do proxy.
+
 Exemplo com `curl`: crie uma conta de teste local e salve o cookie em um arquivo temporário. Use dados fictícios e não compartilhe o arquivo de cookies.
 
 ```bash

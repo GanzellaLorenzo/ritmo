@@ -31,7 +31,11 @@ export function ForgotPasswordPage() {
         redirectTo: `${window.location.origin}/nova-senha`,
       });
       if (result.error)
-        setError("Não foi possível enviar o link. Tente novamente.");
+        setError(
+          result.error.status === 429
+            ? "Muitas tentativas. Aguarde um minuto e tente novamente."
+            : "Não foi possível enviar o link. Tente novamente.",
+        );
       else {
         setSent(true);
         setUntil(Date.now() + 60000);

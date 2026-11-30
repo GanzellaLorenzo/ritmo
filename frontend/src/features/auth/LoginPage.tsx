@@ -21,9 +21,11 @@ export function LoginPage() {
       const result = await authClient.signIn.email({ email, password });
       if (result.error)
         setError(
-          result.error.code === "INVALID_EMAIL_OR_PASSWORD"
-            ? "E-mail ou senha incorretos. Confira os dados e tente novamente."
-            : "Não foi possível entrar agora. Tente novamente.",
+          result.error.status === 429
+            ? "Muitas tentativas. Aguarde um minuto e tente novamente."
+            : result.error.code === "INVALID_EMAIL_OR_PASSWORD"
+              ? "E-mail ou senha incorretos. Confira os dados e tente novamente."
+              : "Não foi possível entrar agora. Tente novamente.",
         );
       else window.location.assign("/semana");
     } catch {
