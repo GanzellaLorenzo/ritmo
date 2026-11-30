@@ -3,10 +3,8 @@ import { ProtectedRoute } from "./ProtectedRoute";
 import { WeekPage } from "../features/goals/WeekPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
-import {
-  ForgotPasswordPage,
-  ResetPasswordPage,
-} from "../features/auth/RecoveryPage";
+import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
+import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 
 export default function App() {
   return (
