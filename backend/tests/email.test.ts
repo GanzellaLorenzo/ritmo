@@ -38,12 +38,34 @@ describe("envio de e-mail com Resend", () => {
       Authorization: "Bearer teste-local",
       "Content-Type": "application/json",
     });
-    expect(JSON.parse(options!.body as string)).toEqual({
+    const payload = JSON.parse(options!.body as string);
+    expect(payload).toMatchObject({
       from: "Ritmo <teste@example.com>",
       to: "pessoa@example.com",
       subject: "Redefina sua senha no Ritmo",
       text: "Para criar uma nova senha, acesse: https://example.com/reset\n\nO link é válido por 1 hora.",
     });
+    expect(payload.html).toContain('href="https://example.com/reset"');
+    expect(payload.html).toContain("Crie uma nova senha");
+  });
+
+  test("escapa caracteres especiais do link no HTML", async () => {
+    process.env.RESEND_API_KEY = "teste-local";
+    process.env.EMAIL_FROM = "teste@example.com";
+    const send = mock(
+      async (_input: Parameters<typeof fetch>[0], _init?: RequestInit) =>
+        new Response(null, { status: 200 }),
+    );
+    globalThis.fetch = send as unknown as typeof fetch;
+
+    await sendPasswordResetEmail(
+      "pessoa@example.com",
+      'https://example.com/reset?a=1&b="teste"',
+    );
+
+    const payload = JSON.parse(send.mock.calls[0]![1]!.body as string);
+    expect(payload.html).toContain('a=1&amp;b=&quot;teste&quot;');
+    expect(payload.text).toContain('a=1&b="teste"');
   });
 
   test("informa erro quando o provedor recusa o envio", async () => {
