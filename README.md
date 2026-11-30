@@ -4,6 +4,8 @@ Uma aplicação para criar metas e acompanhar o progresso ao longo da semana.
 
 No Ritmo, você define atividades e a frequência com que deseja realizá-las. Conforme registra suas realizações, acompanha o progresso da semana em uma interface responsiva.
 
+**[Acessar a aplicação](https://ritmo-production-4dd9a3e8.up.railway.app)**
+
 ![Tela semanal do Ritmo com uma meta concluída uma vez](docs/metas.png)
 
 ## Funcionalidades
@@ -41,6 +43,30 @@ As semanas são consideradas de **domingo a sábado**, no fuso horário de São 
 - Docker Compose para PostgreSQL e Mailpit
 - GitHub Actions para validações e testes
 - Scalar para documentação interativa da API
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    Usuario[Navegador] --> Frontend[React + Vite]
+    Frontend -->|API e cookie de sessão| Backend[Bun + Express]
+    Backend --> Auth[Better Auth]
+    Backend --> Metas[Metas e regras de negócio]
+    Auth -->|Drizzle| Banco[(PostgreSQL)]
+    Metas -->|Drizzle| Banco
+    Auth --> Google[Google OAuth]
+    Auth --> Email[Resend]
+```
+
+Em produção, o Express também serve o frontend, e o banco de dados é executado como um serviço separado na Railway.
+
+## Decisões técnicas
+
+- **Autenticação:** o Better Auth gerencia contas e sessões; a aplicação identifica o usuário pelo cookie de sessão e protege as rotas de metas.
+- **Banco e migrations:** o schema é definido com Drizzle e as migrations versionadas são aplicadas ao PostgreSQL antes do deploy.
+- **Organização:** o frontend agrupa telas e componentes por funcionalidade; no backend, metas são organizadas em rotas, validações, serviços e acesso a dados.
+- **Dados no frontend:** um serviço concentra as chamadas de metas, e um hook gerencia o estado da semana e sua atualização ao reconectar ou mudar o dia.
+- **Qualidade:** testes de integração usam um banco isolado, e testes E2E com Playwright exercitam os fluxos no navegador. O Mailpit captura os e-mails de recuperação durante os testes locais e na CI.
 
 ## Executando localmente
 
