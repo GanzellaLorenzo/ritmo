@@ -55,6 +55,21 @@ test("recupera a senha pelo e-mail e entra com a nova senha", async ({
   await expect(
     page.getByRole("heading", { name: "Crie uma nova senha" }),
   ).toBeVisible();
+  await expect(page.getByLabel("Nova senha", { exact: true })).toHaveAttribute("minlength", "8");
+  await expect(page.getByLabel("Repita a nova senha")).toHaveAttribute("minlength", "8");
+  await page.getByLabel("Nova senha", { exact: true }).fill("curta");
+  await page.getByLabel("Repita a nova senha").fill("curta");
+  await page.getByRole("button", { name: "Salvar nova senha" }).click();
+  expect(await page.getByLabel("Nova senha", { exact: true }).evaluate((input: HTMLInputElement) => input.validity.tooShort)).toBe(true);
+  expect(await page.getByLabel("Repita a nova senha").evaluate((input: HTMLInputElement) => input.validity.tooShort)).toBe(true);
+  await page.getByRole("button", { name: "Mostrar senha" }).click();
+  await expect(page.getByLabel("Nova senha", { exact: true })).toHaveAttribute("type", "text");
+  await expect(page.getByLabel("Repita a nova senha")).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Ocultar senha" }).click();
+  await page.locator('input[type="password"]').nth(0).fill(newPassword);
+  await page.locator('input[type="password"]').nth(1).fill("Senha-diferente-123");
+  await page.getByRole("button", { name: "Salvar nova senha" }).click();
+  await expect(page.getByRole("alert")).toContainText("As senhas não coincidem.");
   await page.locator('input[type="password"]').nth(0).fill(newPassword);
   await page.locator('input[type="password"]').nth(1).fill(newPassword);
   await page.getByRole("button", { name: "Salvar nova senha" }).click();

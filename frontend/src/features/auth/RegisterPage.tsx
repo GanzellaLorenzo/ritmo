@@ -1,15 +1,14 @@
+import { PasswordField } from "./components/PasswordField";
+import { GoogleButton } from "./components/GoogleButton";
 import { useState, type SubmitEvent } from "react";
 import { Link } from "react-router";
 import { authClient } from "../../lib/auth-client";
 import logo from "../../assets/design/logo.svg";
-import google from "../../assets/design/google.svg";
-import eye from "../../assets/design/eye.svg";
 
 export function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [duplicateEmail, setDuplicateEmail] = useState(false);
@@ -71,14 +70,10 @@ export function RegisterPage() {
           </div>
         </header>
         <div className="flex flex-col gap-4">
-          <button
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#27272a] bg-[#0f0f12] text-sm font-medium text-[#f4f4f5] disabled:cursor-wait disabled:opacity-65"
+          <GoogleButton
             onClick={googleLogin}
             disabled={loading}
-          >
-            <img src={google} alt="" width="18" height="18" />
-            Continuar com Google
-          </button>
+          />
           {error && (
             <div
               className="rounded-xl border border-[#ef4444] p-3 text-sm leading-5 text-[#fca5a5]"
@@ -120,30 +115,16 @@ export function RegisterPage() {
                 disabled={loading}
               />
             </label>
-            <label className="flex flex-col gap-2 text-sm leading-5 font-medium [&_input]:h-12 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-[#27272a] [&_input]:bg-[#0f0f12] [&_input]:px-4 [&_input]:text-base [&_input]:leading-6 [&_input]:text-[#f4f4f5] [&_input]:outline-none [&_input::placeholder]:text-[#71717a] [&_input:focus]:border-2 [&_input:focus]:border-[#a3e635] [&_input:focus]:pl-[15px] [&_span_input]:pr-12 [&_small]:text-xs [&_small]:leading-4 [&_small]:font-normal [&_small]:text-[#a1a1aa]">
-              Senha
-              <span className="relative block">
-                <input
-                  type={show ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Crie uma senha"
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                  disabled={loading}
-                />
-                <button
-                  type="button"
-                  className="absolute top-1/2 right-[14px] flex -translate-y-1/2 items-center border-0 bg-transparent p-0"
-                  onClick={() => setShow(!show)}
-                  aria-label={show ? "Ocultar senha" : "Mostrar senha"}
-                >
-                  <img src={eye} width="20" height="20" alt="" />
-                </button>
-              </span>
-              <small>Mínimo de 8 caracteres.</small>
-            </label>
+            <PasswordField
+              label="Senha"
+              value={password}
+              onChange={setPassword}
+              placeholder="Crie uma senha"
+              autoComplete="new-password"
+              minLength={8}
+              hint="Mínimo de 8 caracteres."
+              disabled={loading}
+            />
             <button
               className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border-0 bg-[#a3e635] text-sm font-medium text-[#09090b] no-underline disabled:cursor-wait disabled:opacity-65"
               disabled={loading}
