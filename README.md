@@ -125,7 +125,7 @@ O Mailpit captura os e-mails de recuperação de senha no ambiente local.
 
 O Ritmo está hospedado na Railway, com a aplicação e o PostgreSQL em serviços separados. Um Dockerfile na raiz gera o build do React e prepara o backend com Bun. Em produção, o Express entrega o frontend e a API pela mesma URL.
 
-O backend se conecta ao PostgreSQL pela rede privada da Railway. As migrations do Drizzle são executadas no pré-deploy, e as configurações de banco, autenticação e Google OAuth ficam nas variáveis de ambiente do serviço.
+O backend se conecta ao PostgreSQL pela rede privada da Railway. No pré-deploy, a conexão é verificada antes da execução das migrations do Drizzle, com novas tentativas limitadas caso o banco esteja indisponível. As configurações de banco, autenticação e Google OAuth ficam nas variáveis de ambiente do serviço.
 
 O Mailpit captura os e-mails no ambiente local. No ambiente publicado, o envio de recuperação de senha usa a API do Resend, configurada com `RESEND_API_KEY` e `EMAIL_FROM`.
 
